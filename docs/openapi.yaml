@@ -1,0 +1,355 @@
+﻿openapi: 3.0.3
+info:
+    title: Boo Comments API
+    version: 1.0.0
+    description: REST API for managing the public profile, users, and profile comments with likes.
+servers:
+    - url: http://localhost:3000
+      description: Local development server
+tags:
+    - name: Users
+      description: Operations for user entities.
+    - name: Comments
+      description: Operations for profile comments and their likes.
+    - name: Profile
+      description: Access to the active public profile.
+paths:
+    /api/users:
+        post:
+            tags: [Users]
+            summary: Create user
+            description: Create a new user with the provided name.
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/CreateUserRequest"
+                        example:
+                            name: Jane Doe
+            responses:
+                "201":
+                    description: User successfully created.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/User"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "500":
+                    $ref: "#/components/responses/InternalError"
+        get:
+            tags: [Users]
+            summary: List users
+            description: Retrieve users ordered by newest first.
+            responses:
+                "200":
+                    description: List of users.
+                    content:
+                        application/json:
+                            schema:
+                                type: array
+                                items:
+                                    $ref: "#/components/schemas/User"
+                "500":
+                    $ref: "#/components/responses/InternalError"
+    /api/comments:
+        post:
+            tags: [Comments]
+            summary: Create comment
+            description: Add a new comment to a profile.
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/CreateCommentRequest"
+            responses:
+                "201":
+                    description: Comment successfully created.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Comment"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "500":
+                    $ref: "#/components/responses/InternalError"
+        get:
+            tags: [Comments]
+            summary: List comments
+            description: Retrieve comments for a profile with optional filters.
+            parameters:
+                - $ref: "#/components/parameters/ProfileIdQuery"
+                - $ref: "#/components/parameters/UserIdQuery"
+                - $ref: "#/components/parameters/SortQuery"
+                - $ref: "#/components/parameters/LimitQuery"
+            responses:
+                "200":
+                    description: Comments matching the filters.
+                    content:
+                        application/json:
+                            schema:
+                                type: array
+                                items:
+                                    $ref: "#/components/schemas/Comment"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "500":
+                    $ref: "#/components/responses/InternalError"
+    /api/comments/{id}/likes:
+        post:
+            tags: [Comments]
+            summary: Like comment
+            description: Add a like from a user to the specified comment.
+            parameters:
+                - $ref: "#/components/parameters/CommentIdPath"
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/LikeRequest"
+            responses:
+                "200":
+                    description: Comment after the like has been added.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Comment"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "500":
+                    $ref: "#/components/responses/InternalError"
+        delete:
+            tags: [Comments]
+            summary: Unlike comment
+            description: Remove a like from the specified comment.
+            parameters:
+                - $ref: "#/components/parameters/CommentIdPath"
+                - name: userId
+                  in: query
+                  required: false
+                  schema:
+                      $ref: "#/components/schemas/ObjectId"
+                  description: User removing the like (optional when included in the body).
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/LikeRequest"
+            responses:
+                "200":
+                    description: Comment after the like has been removed.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Comment"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "500":
+                    $ref: "#/components/responses/InternalError"
+    /api/profile:
+        get:
+            tags: [Profile]
+            summary: Get active profile
+            description: Retrieve the latest public profile; one will be created automatically if none exists.
+            responses:
+                "200":
+                    description: Active profile payload.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Profile"
+                "500":
+                    $ref: "#/components/responses/InternalError"
+components:
+    parameters:
+        CommentIdPath:
+            name: id
+            in: path
+            required: true
+            description: Comment identifier.
+            schema:
+                $ref: "#/components/schemas/ObjectId"
+        ProfileIdQuery:
+            name: profileId
+            in: query
+            required: true
+            description: Filter comments by profile identifier.
+            schema:
+                $ref: "#/components/schemas/ObjectId"
+        UserIdQuery:
+            name: userId
+            in: query
+            required: false
+            description: Filter comments by user identifier.
+            schema:
+                $ref: "#/components/schemas/ObjectId"
+        SortQuery:
+            name: sort
+            in: query
+            required: false
+            description: Sorting strategy for returned comments.
+            schema:
+                type: string
+                enum: [latest, oldest, popular]
+                default: latest
+        LimitQuery:
+            name: limit
+            in: query
+            required: false
+            description: Maximum number of comments to return (up to 100).
+            schema:
+                type: integer
+                minimum: 1
+                maximum: 100
+    schemas:
+        ObjectId:
+            type: string
+            pattern: "^[a-fA-F0-9]{24}$"
+            example: 64b1c7f2a12b3c4d5e6f7890
+        CreateUserRequest:
+            type: object
+            required: [name]
+            properties:
+                name:
+                    type: string
+                    minLength: 1
+                    maxLength: 100
+        User:
+            type: object
+            properties:
+                id:
+                    $ref: "#/components/schemas/ObjectId"
+                name:
+                    type: string
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+        CreateCommentRequest:
+            type: object
+            required: [userId, profileId, content]
+            properties:
+                userId:
+                    $ref: "#/components/schemas/ObjectId"
+                profileId:
+                    $ref: "#/components/schemas/ObjectId"
+                content:
+                    type: string
+                    minLength: 1
+                    maxLength: 2000
+        LikeRequest:
+            type: object
+            required: [userId]
+            properties:
+                userId:
+                    $ref: "#/components/schemas/ObjectId"
+        CommentUser:
+            type: object
+            required: [id, name]
+            properties:
+                id:
+                    $ref: "#/components/schemas/ObjectId"
+                name:
+                    type: string
+        Comment:
+            type: object
+            properties:
+                id:
+                    $ref: "#/components/schemas/ObjectId"
+                user:
+                    allOf:
+                        - $ref: "#/components/schemas/CommentUser"
+                    nullable: true
+                profileId:
+                    allOf:
+                        - $ref: "#/components/schemas/ObjectId"
+                    nullable: true
+                content:
+                    type: string
+                likeCount:
+                    type: integer
+                    minimum: 0
+                likes:
+                    type: array
+                    items:
+                        $ref: "#/components/schemas/ObjectId"
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+        Profile:
+            type: object
+            properties:
+                _id:
+                    $ref: "#/components/schemas/ObjectId"
+                name:
+                    type: string
+                description:
+                    type: string
+                mbti:
+                    type: string
+                enneagram:
+                    type: string
+                variant:
+                    type: string
+                tritype:
+                    type: string
+                socionics:
+                    type: string
+                sloan:
+                    type: string
+                psyche:
+                    type: string
+                temperaments:
+                    type: string
+                image:
+                    type: string
+                    format: uri
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+                __v:
+                    type: integer
+                    description: MongoDB internal version key.
+        ErrorResponse:
+            type: object
+            required: [message]
+            properties:
+                message:
+                    type: string
+    responses:
+        BadRequest:
+            description: Request validation failed.
+            content:
+                application/json:
+                    schema:
+                        $ref: "#/components/schemas/ErrorResponse"
+        NotFound:
+            description: Related resource not found.
+            content:
+                application/json:
+                    schema:
+                        $ref: "#/components/schemas/ErrorResponse"
+        InternalError:
+            description: Unexpected server error.
+            content:
+                application/json:
+                    schema:
+                        $ref: "#/components/schemas/ErrorResponse"

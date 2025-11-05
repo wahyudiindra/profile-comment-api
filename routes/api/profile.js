@@ -7,7 +7,7 @@ module.exports = function profileRoutes(Profile) {
 
     router.get("", async (req, res, next) => {
         try {
-            let profile = await Profile.findOne().lean();
+            let profile = await Profile.findOne().sort({ createdAt: -1 }).lean();
 
             if (!profile) {
                 const created = await Profile.create({
@@ -26,7 +26,7 @@ module.exports = function profileRoutes(Profile) {
                 profile = created.toObject();
             }
 
-            return res.send(profile);
+            return res.json(profile);
         } catch (error) {
             return next(error);
         }
