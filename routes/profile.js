@@ -1,32 +1,36 @@
-'use strict';
+"use strict";
 
-const express = require('express');
-const router = express.Router();
+const express = require("express");
 
-const profiles = [
-  {
-    "id": 1,
-    "name": "A Martinez",
-    "description": "Adolph Larrue Martinez III.",
-    "mbti": "ISFJ",
-    "enneagram": "9w3",
-    "variant": "sp/so",
-    "tritype": 725,
-    "socionics": "SEE",
-    "sloan": "RCOEN",
-    "psyche": "FEVL",
-    "image": "https://soulverse.boo.world/images/1.png",
-  }
-];
+module.exports = function profileRoutes(Profile) {
+    const router = express.Router();
 
-module.exports = function() {
+    router.get("", async (req, res, next) => {
+        try {
+            let profile = await Profile.findOne().lean();
 
-  router.get('/*', function(req, res, next) {
-    res.render('profile_template', {
-      profile: profiles[0],
+            if (!profile) {
+                const created = await Profile.create({
+                    name: "A Martinez",
+                    description: "Adolph Larrue Martinez III.",
+                    mbti: "ISFJ",
+                    enneagram: "9w3",
+                    variant: "sp/so",
+                    tritype: "725",
+                    socionics: "SEE",
+                    sloan: "RCOEN",
+                    psyche: "FEVL",
+                    temperaments: "Phlegmatic",
+                    image: "https://soulverse.boo.world/images/1.png",
+                });
+                profile = created.toObject();
+            }
+
+            return res.send(profile);
+        } catch (error) {
+            return next(error);
+        }
     });
-  });
 
-  return router;
-}
-
+    return router;
+};

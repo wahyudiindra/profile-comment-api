@@ -12,6 +12,8 @@
   "license": "ISC",
   "dependencies": {
     "ejs": "^3.1.6",
-    "express": "^4.17.1"
+    "express": "^4.17.1",
+    "mongodb-memory-server": "^10.1.4",
+    "mongoose": "^7.6.3"
   }
 }
