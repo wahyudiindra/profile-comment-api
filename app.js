@@ -13,7 +13,7 @@ const registerCommentRoutes = require("./routes/api/comments");
 const swaggerUi = require("swagger-ui-express");
 const YAML = require("yamljs");
 
-const port = process.env.PORT || 3000;
+const port = 3000;
 
 function createApp() {
     const app = express();
